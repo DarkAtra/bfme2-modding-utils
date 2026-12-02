@@ -79,6 +79,15 @@ data class BlendTileData(
     List<CliffTextureMapping>
 ) {
 
+    init {
+        require(blendDescriptions.size.toUInt() == blendsCount) {
+            "blendsCount ($blendsCount) must be equal to the number of blendDescriptions (${blendDescriptions.size})."
+        }
+        require(cliffTextureMappings.size.toUInt() == cliffBlendsCount) {
+            "cliffBlendsCount ($cliffBlendsCount) must be equal to the number of cliffTextureMappings (${cliffTextureMappings.size})."
+        }
+    }
+
     internal companion object {
         const val BLEND_COUNT = "blend-count"
         const val CLIFF_BLEND_COUNT = "cliff-blend-count"

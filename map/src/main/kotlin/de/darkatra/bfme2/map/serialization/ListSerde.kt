@@ -1,12 +1,13 @@
 package de.darkatra.bfme2.map.serialization
 
 import com.google.common.io.CountingInputStream
+import de.darkatra.bfme2.InvalidDataException
 import de.darkatra.bfme2.map.serialization.model.DataSection
 import de.darkatra.bfme2.map.serialization.model.DataSectionHolder
 import de.darkatra.bfme2.map.serialization.model.DataSectionLeaf
 import de.darkatra.bfme2.map.serialization.postprocessing.PostProcessor
 import de.darkatra.bfme2.map.serialization.preprocessing.PreProcessor
-import de.darkatra.bfme2.readByte
+import de.darkatra.bfme2.readUByte
 import de.darkatra.bfme2.readUInt
 import de.darkatra.bfme2.readUShort
 import de.darkatra.bfme2.writeByte
@@ -18,6 +19,7 @@ import java.io.OutputStream
 @ReflectionHint(ReflectionHint.AccessType.ALL_DECLARED_CONSTRUCTORS, ReflectionHint.AccessType.ALL_DECLARED_METHODS)
 @UseSerdeProperties(ListSerde.Properties::class)
 internal class ListSerde<T>(
+    annotationProcessingContext: AnnotationProcessingContext,
     private val context: SerializationContext,
     private val entrySerde: Serde<T>,
     private val preProcessor: PreProcessor<List<T>>,
@@ -37,6 +39,8 @@ internal class ListSerde<T>(
             error("${ListSerde::class.simpleName} requires 'sharedDataKey' to be set via ${Properties::class.qualifiedName} when 'mode' is '${Mode.SHARED_DATA}'.")
         }
     }
+
+    private val currentElementName = annotationProcessingContext.getCurrentElement().getName()
 
     @MustBeDocumented
     @Retention(AnnotationRetention.RUNTIME)
@@ -63,6 +67,7 @@ internal class ListSerde<T>(
     }
 
     override fun calculateDataSection(data: List<T>): DataSection {
+        validateSize(data)
         return DataSectionHolder(
             containingData = buildList {
                 if (mode == Mode.DEFAULT) {
@@ -82,6 +87,8 @@ internal class ListSerde<T>(
     override fun serialize(outputStream: OutputStream, data: List<T>) {
 
         preProcessor.preProcess(data, context).let { list ->
+
+            validateSize(list)
 
             val numberOfListEntries = list.size.toUInt()
             if (mode == Mode.DEFAULT) {
@@ -104,7 +111,7 @@ internal class ListSerde<T>(
             Mode.DEFAULT -> when (sizeType) {
                 SizeType.UINT -> inputStream.readUInt()
                 SizeType.USHORT -> inputStream.readUShort().toUInt()
-                SizeType.BYTE -> inputStream.readByte().toUInt()
+                SizeType.BYTE -> inputStream.readUByte().toUInt()
             }
 
             Mode.FIXED -> size
@@ -118,6 +125,29 @@ internal class ListSerde<T>(
 
         return list.also {
             postProcessor.postProcess(it, context)
+        }
+    }
+
+    private fun validateSize(list: List<T>) {
+        val numberOfListEntries = list.size.toUInt()
+        when (mode) {
+            Mode.DEFAULT -> {
+                val maxNumberOfListEntries = when (sizeType) {
+                    SizeType.UINT -> UInt.MAX_VALUE
+                    SizeType.USHORT -> UShort.MAX_VALUE.toUInt()
+                    SizeType.BYTE -> UByte.MAX_VALUE.toUInt()
+                }
+                if (numberOfListEntries > maxNumberOfListEntries) {
+                    throw InvalidDataException("'$currentElementName' must not contain more than $maxNumberOfListEntries entries but contains $numberOfListEntries.")
+                }
+            }
+
+            Mode.FIXED -> if (numberOfListEntries != size) {
+                throw InvalidDataException("'$currentElementName' must contain exactly $size entries but contains $numberOfListEntries.")
+            }
+
+            // the number of entries is validated by the owner of the shared data
+            Mode.SHARED_DATA -> Unit
         }
     }
 }
