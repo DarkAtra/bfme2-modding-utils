@@ -48,7 +48,7 @@ fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.US_
     return this.readNBytes(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
 }
 
-fun InputStream.readNullTerminatedString(fixedLength: UInt? = null): String {
+fun InputStream.readNullTerminatedString(fixedLength: UInt? = null, charset: Charset = StandardCharsets.US_ASCII): String {
 
     val bytes = mutableListOf<Byte>()
     var nextByte = this.read()
@@ -72,7 +72,7 @@ fun InputStream.readNullTerminatedString(fixedLength: UInt? = null): String {
         }
     }
 
-    return bytes.toByteArray().toString(StandardCharsets.US_ASCII)
+    return bytes.toByteArray().toString(charset)
 }
 
 fun InputStream.read7BitInt(): Int {

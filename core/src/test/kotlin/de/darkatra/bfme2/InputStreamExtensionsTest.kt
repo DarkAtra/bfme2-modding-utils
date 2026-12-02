@@ -146,6 +146,16 @@ internal class InputStreamExtensionsTest {
         }
     }
 
+    @Test
+    internal fun `should read null terminated string with charset`() {
+
+        val bytes = byteArrayOf(0x48, 0xE9.toByte(), 0x00)
+
+        val inputStream = ByteArrayInputStream(bytes)
+
+        assertThat(inputStream.use { it.readNullTerminatedString(charset = StandardCharsets.ISO_8859_1) }).isEqualTo("H\u00e9")
+    }
+
     @Nested
     inner class ReadLittleEndian {
 

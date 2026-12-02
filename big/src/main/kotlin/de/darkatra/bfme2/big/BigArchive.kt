@@ -31,6 +31,12 @@ class BigArchive(
     companion object {
         const val HEADER_SIZE = 16u // FourCC (4Byte) + UInt (4Byte) + Int (4Byte) + UInt (4Byte)
 
+        // the game treats entry names as raw bytes, ISO-8859-1 maps each byte to exactly one character and back
+        private val NAME_CHARSET = StandardCharsets.ISO_8859_1
+
+        // the game copies entry names into a 260 byte buffer including the null terminator
+        private const val MAX_NAME_LENGTH = 259
+
         fun from(path: Path): BigArchive {
             if (!path.exists()) {
                 throw FileNotFoundException("File '${path.absolutePathString()}' does not exist.")
@@ -69,6 +75,14 @@ class BigArchive(
     fun createEntry(name: String): BigArchiveEntry {
         if (name.isBlank()) {
             throw IllegalArgumentException("Name must not be blank")
+        }
+
+        if (!NAME_CHARSET.newEncoder().canEncode(name)) {
+            throw IllegalArgumentException("Name '$name' contains characters that can not be encoded as ${NAME_CHARSET.name()}")
+        }
+
+        if (name.length > MAX_NAME_LENGTH) {
+            throw IllegalArgumentException("Name '$name' must not be longer than $MAX_NAME_LENGTH characters")
         }
 
         if (_entries.any { entry -> entry.name == name }) {
@@ -134,7 +148,7 @@ class BigArchive(
             for (i in 0u until numberOfEntries) {
                 val entryOffset = it.readNBytes(4).toBigEndianUInt()
                 val entrySize = it.readNBytes(4).toBigEndianUInt()
-                val entryName = it.readNullTerminatedString()
+                val entryName = it.readNullTerminatedString(charset = NAME_CHARSET)
 
                 val bigArchiveEntry = BigArchiveEntry(
                     name = entryName,
@@ -191,7 +205,7 @@ class BigArchive(
             output.write(entryOffset.toBigEndianBytes())
             output.write(entry.size.toBigEndianBytes())
             // write the entry name as null terminated string
-            output.write(entry.name.toByteArray() + byteArrayOf(0))
+            output.write(entry.name.toByteArray(NAME_CHARSET) + byteArrayOf(0))
 
             entry.offset = entryOffset
             entryOffset += entry.size
@@ -208,7 +222,7 @@ class BigArchive(
 
     private fun calculateTableSize(): UInt {
         // Each entry has 4 bytes for the offset, 4 bytes for size, n+1 bytes for the null-terminated file name
-        return entries.fold(0u) { acc, entry -> acc + 8u + entry.name.length.toUInt() + 1u }
+        return entries.fold(0u) { acc, entry -> acc + 8u + entry.name.toByteArray(NAME_CHARSET).size.toUInt() + 1u }
     }
 
     private fun calculateContentSize(): UInt {

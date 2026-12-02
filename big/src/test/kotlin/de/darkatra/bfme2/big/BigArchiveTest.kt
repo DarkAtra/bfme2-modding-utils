@@ -8,6 +8,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteIfExists
 import kotlin.io.path.outputStream
+import kotlin.io.path.readBytes
 
 internal class BigArchiveTest {
 
@@ -158,6 +159,58 @@ internal class BigArchiveTest {
         assertThat(reloadedArchive.entries.map(BigArchiveEntry::name)).containsExactly("/test/hello.txt")
         assertThat(reloadedArchive.getEntry("/test/hello.txt")!!.inputStream().use { it.readAllBytes() })
             .isEqualTo(helloFile.openStream().buffered().use { it.readAllBytes() })
+    }
+
+    @Test
+    internal fun `should write and read big archive entry names with non-ascii characters as ISO-8859-1`(@TempDir tempDir: Path) {
+
+        val entryName = "/test/h\u00e9llo.txt"
+        val tempFile = tempDir.resolve("out.big")
+        val bigArchive = BigArchive(BigArchiveVersion.BIG_F, tempFile)
+
+        helloFile.openStream().buffered().use { input ->
+            bigArchive.createEntry(entryName).outputStream().buffered().use { output ->
+                input.transferTo(output)
+            }
+        }
+        bigArchive.writeToDisk()
+
+        assertThat(tempFile.readBytes()).containsSequence(*(entryName.toByteArray(Charsets.ISO_8859_1) + byteArrayOf(0)))
+
+        val reloadedArchive = BigArchive.from(tempFile)
+
+        assertThat(reloadedArchive.entries.map(BigArchiveEntry::name)).containsExactly(entryName)
+        assertThat(reloadedArchive.getEntry(entryName)!!.inputStream().use { it.readAllBytes() })
+            .isEqualTo(helloFile.openStream().buffered().use { it.readAllBytes() })
+    }
+
+    @Test
+    internal fun `should fail to create big archive entry with characters not representable in ISO-8859-1`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("out.big")
+        val bigArchive = BigArchive(BigArchiveVersion.BIG_F, tempFile)
+
+        assertThrows<IllegalArgumentException> {
+            bigArchive.createEntry("/test/\u65e5.txt")
+        }
+    }
+
+    @Test
+    internal fun `should create big archive entry with a name of up to 259 characters`(@TempDir tempDir: Path) {
+
+        val bigArchive = BigArchive(BigArchiveVersion.BIG_F, tempDir.resolve("out.big"))
+
+        assertThat(bigArchive.createEntry("a".repeat(259)).name).hasSize(259)
+    }
+
+    @Test
+    internal fun `should fail to create big archive entry with a name longer than 259 characters`(@TempDir tempDir: Path) {
+
+        val bigArchive = BigArchive(BigArchiveVersion.BIG_F, tempDir.resolve("out.big"))
+
+        assertThrows<IllegalArgumentException> {
+            bigArchive.createEntry("a".repeat(260))
+        }
     }
 
     private fun assertThatExpectedEntryForTestFileExists(bigArchive: BigArchive) {
