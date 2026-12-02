@@ -2,7 +2,6 @@ package de.darkatra.bfme2.refpack
 
 import de.darkatra.bfme2.refpack.RefPackConstants.MAGIC_HEADER_BYTE
 import de.darkatra.bfme2.refpack.RefPackConstants.MAX_REFERENCED_DATA_DISTANCE
-import de.darkatra.bfme2.refpack.RefPackConstants.WINDOW_SIZE
 import de.darkatra.bfme2.toBigEndianBytes
 import de.darkatra.bfme2.writeByte
 import de.darkatra.bfme2.writeUByte
@@ -77,7 +76,7 @@ class RefPackOutputStream private constructor(
     private fun writeData(data: ByteArray) {
 
         val hashtable = IntArray(256 * 256) { -1 }
-        val link = IntArray(WINDOW_SIZE) { -1 }
+        val link = IntArray(MAX_REFERENCED_DATA_DISTANCE) { -1 }
 
         var run = 0
         var rPosition = 0
