@@ -180,11 +180,11 @@ internal class MapFileReaderTest {
         val map = TestUtils.getInputStream("/maps/bfme2-rotwk/map mp the invasion of sauron.map").use(MapFileReader()::read)
 
         assertThat(
-            map.playerScriptsList.scriptLists.any { scriptList ->
+            map.playerScriptsList.scriptLists.flatMap { it.scriptFolders }.any { scriptList ->
                 scriptList.scripts.any { script ->
                     script.actions.any { action -> action.type == ScriptActionType.MUSIC_PUSH_TRACK_FINITE_TIMES }
                 }
             }
-        ).isNotNull()
+        ).isTrue()
     }
 }
