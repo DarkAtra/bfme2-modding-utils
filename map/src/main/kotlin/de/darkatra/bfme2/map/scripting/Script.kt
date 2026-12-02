@@ -30,14 +30,18 @@ data class Script(
 ) : ScriptListEntry {
 
     @PublicApi
-    val actions = statements.filterIsInstance<Action>()
+    val actions: List<Action>
+        get() = statements.filterIsInstance<Action>()
 
     @PublicApi
-    val falseActions = statements.filterIsInstance<ActionFalse>()
+    val falseActions: List<ActionFalse>
+        get() = statements.filterIsInstance<ActionFalse>()
 
     @PublicApi
-    val conditions = statements.filterIsInstance<Condition>()
+    val conditions: List<Condition>
+        get() = statements.filterIsInstance<Condition>()
 
     @PublicApi
-    val orConditions = statements.filterIsInstance<OrCondition>()
+    val orConditions: List<OrCondition>
+        get() = statements.filterIsInstance<OrCondition>()
 }

@@ -14,8 +14,10 @@ data class ScriptFolder(
 ) : ScriptListEntry {
 
     @PublicApi
-    val scripts = scriptListEntries.filterIsInstance<Script>()
+    val scripts: List<Script>
+        get() = scriptListEntries.filterIsInstance<Script>()
 
     @PublicApi
-    val scriptFolders = scriptListEntries.filterIsInstance<ScriptFolder>()
+    val scriptFolders: List<ScriptFolder>
+        get() = scriptListEntries.filterIsInstance<ScriptFolder>()
 }

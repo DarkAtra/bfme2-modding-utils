@@ -7,14 +7,18 @@ import io.goodforgod.graalvm.hint.annotation.ReflectionHint
 class Statements<T : Statement> : ArrayList<T>() {
 
     @PublicApi
-    val actions = filterIsInstance<Action>()
+    val actions: List<Action>
+        get() = filterIsInstance<Action>()
 
     @PublicApi
-    val falseActions = filterIsInstance<ActionFalse>()
+    val falseActions: List<ActionFalse>
+        get() = filterIsInstance<ActionFalse>()
 
     @PublicApi
-    val conditions = filterIsInstance<Condition>()
+    val conditions: List<Condition>
+        get() = filterIsInstance<Condition>()
 
     @PublicApi
-    val orConditions = filterIsInstance<OrCondition>()
+    val orConditions: List<OrCondition>
+        get() = filterIsInstance<OrCondition>()
 }
