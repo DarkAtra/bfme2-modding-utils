@@ -122,6 +122,44 @@ internal class BigArchiveTest {
         assertThat(secondFileBytes).isEqualTo(worldFile.openStream().buffered().use { it.readAllBytes() })
     }
 
+    @Test
+    internal fun `should keep existing entries when adding an entry to a big archive read from disk`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        val bigArchive = BigArchive.from(tempFile)
+        bigArchive.createEntry("/test/new.txt").outputStream().use { output ->
+            output.write("new".toByteArray())
+        }
+        bigArchive.writeToDisk()
+
+        val reloadedArchive = BigArchive.from(tempFile)
+
+        assertThat(reloadedArchive.entries.map(BigArchiveEntry::name)).containsExactly("/test/hello.txt", "/test/new.txt", "/test/world.txt")
+        assertThat(reloadedArchive.getEntry("/test/hello.txt")!!.inputStream().use { it.readAllBytes() })
+            .isEqualTo(helloFile.openStream().buffered().use { it.readAllBytes() })
+        assertThat(reloadedArchive.getEntry("/test/new.txt")!!.inputStream().use { it.readAllBytes() })
+            .isEqualTo("new".toByteArray())
+        assertThat(reloadedArchive.getEntry("/test/world.txt")!!.inputStream().use { it.readAllBytes() })
+            .isEqualTo(worldFile.openStream().buffered().use { it.readAllBytes() })
+    }
+
+    @Test
+    internal fun `should keep remaining entries when deleting an entry from a big archive read from disk`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        BigArchive.from(tempFile).deleteEntry("/test/world.txt")
+
+        val reloadedArchive = BigArchive.from(tempFile)
+
+        assertThat(reloadedArchive.entries.map(BigArchiveEntry::name)).containsExactly("/test/hello.txt")
+        assertThat(reloadedArchive.getEntry("/test/hello.txt")!!.inputStream().use { it.readAllBytes() })
+            .isEqualTo(helloFile.openStream().buffered().use { it.readAllBytes() })
+    }
+
     private fun assertThatExpectedEntryForTestFileExists(bigArchive: BigArchive) {
         assertThat(bigArchive.entries).hasSize(1)
         assertThat(bigArchive.entries[0]).isNotNull

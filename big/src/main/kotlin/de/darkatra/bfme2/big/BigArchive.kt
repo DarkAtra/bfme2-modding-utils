@@ -153,6 +153,9 @@ class BigArchive(
      * Writes changes to disk.
      */
     fun writeToDisk() {
+        // unchanged entries are read from the archive file itself, so they have to be loaded before it is overwritten
+        val entryContents = entries.map { entry -> entry to entry.inputStream().use { it.readAllBytes() } }
+
         val output = path.outputStream()
         val tableSize = calculateTableSize()
         val contentSize = calculateContentSize()
@@ -162,7 +165,7 @@ class BigArchive(
         output.use {
             writeHeader(output, archiveSize, dataStart)
             writeFileTable(output, dataStart)
-            writeFileContent(output)
+            writeFileContent(output, entryContents)
 
             output.flush()
         }
@@ -195,9 +198,9 @@ class BigArchive(
         }
     }
 
-    private fun writeFileContent(output: OutputStream) {
-        entries.forEach { entry ->
-            output.write(entry.inputStream().use { it.readAllBytes() })
+    private fun writeFileContent(output: OutputStream, entryContents: List<Pair<BigArchiveEntry, ByteArray>>) {
+        entryContents.forEach { (entry, content) ->
+            output.write(content)
             entry.pendingOutputStream.reset()
             entry.hasPendingChanges = false
         }
