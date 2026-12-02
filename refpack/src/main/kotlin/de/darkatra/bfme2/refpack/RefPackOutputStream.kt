@@ -37,15 +37,19 @@ class RefPackOutputStream private constructor(
 
         val data = tempBuffer.toByteArray()
 
-        outputStream.use {
-            writeHeader(data)
-            writeData(data)
-        }
+        writeHeader(data)
+        writeData(data)
+    }
+
+    override fun flush() {
+        super.flush()
+        outputStream.flush()
     }
 
     override fun close() {
         finish()
         super.close()
+        outputStream.close()
     }
 
     private fun writeHeader(data: ByteArray) {
