@@ -18,6 +18,7 @@ To read a map from the file system use:
 
 [//]: # (@formatter:off)
 ```kotlin
+import de.darkatra.bfme2.map.MapFile
 import de.darkatra.bfme2.map.serialization.MapFileReader
 import java.nio.file.Path
 
@@ -25,7 +26,7 @@ val mapFilePath: Path = Path.of("/path/to/the/map/file.map")
 
 val mapFile: MapFile = MapFileReader().read(mapFilePath)
 
-println(mapFile.worldSettings["cameraMaxHeight"])
+println(mapFile.worldInfo["cameraMaxHeight"])
 
 // results in:
 // Property(key=PropertyKey(propertyType=FLOAT, name=cameraMaxHeight), value=800.0)
@@ -34,12 +35,14 @@ println(mapFile.worldSettings["cameraMaxHeight"])
 
 ### Writing a `MapFile`
 
-The `MapFileWriter` implementation supports writing uncompressed maps (`CkMp`) and zlib compressed maps (`ZL5`).
+The `MapFileWriter` implementation supports writing uncompressed maps (`CkMp`), refpack compressed maps (`EAR`) and zlib compressed maps (`ZL5`).
 
 Here's how you can modify the max camera height of an existing map:
 
 [//]: # (@formatter:off)
 ```kotlin
+import de.darkatra.bfme2.map.MapFile
+import de.darkatra.bfme2.map.MapFileCompression
 import de.darkatra.bfme2.map.serialization.MapFileReader
 import de.darkatra.bfme2.map.serialization.MapFileWriter
 import java.nio.file.Path
@@ -56,7 +59,7 @@ val editedMap = mapFile.copy(
     )
 )
 
-println(editedMap.worldSettings["cameraMaxHeight"])
+println(editedMap.worldInfo["cameraMaxHeight"])
 
 // results in:
 // Property(key=PropertyKey(propertyType=FLOAT, name=cameraMaxHeight), value=700.0)
