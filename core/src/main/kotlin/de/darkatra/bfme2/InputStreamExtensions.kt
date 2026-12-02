@@ -50,26 +50,23 @@ fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.US_
 
 fun InputStream.readNullTerminatedString(fixedLength: UInt? = null, charset: Charset = StandardCharsets.US_ASCII): String {
 
+    if (fixedLength != null) {
+        val field = readNBytes(fixedLength)
+        if (field.size.toUInt() != fixedLength) {
+            throw InvalidDataException("Some remaining bytes of fixed length string could not be read, missing ${fixedLength - field.size.toUInt()}.")
+        }
+        val length = field.indexOf(0.toByte()).takeIf { it != -1 } ?: field.size
+        return field.copyOf(length).toString(charset)
+    }
+
     val bytes = mutableListOf<Byte>()
     var nextByte = this.read()
     while (nextByte != 0) {
         if (nextByte == -1) {
             throw InvalidDataException("Unexpected end of stream while reading null terminated string.")
         }
-        if (fixedLength != null && bytes.size.toUInt() > fixedLength) {
-            throw InvalidDataException("String exceeds the length limit of ${fixedLength}.")
-        }
         bytes.add(nextByte.toByte())
         nextByte = this.read()
-    }
-
-    // read empty padding
-    if (fixedLength != null) {
-        val toRead = fixedLength - bytes.size.toUInt() - 1u
-        val read = readNBytes(toRead).size.toUInt()
-        if (read != toRead) {
-            throw InvalidDataException("Some remaining bytes of fixed length string could not be read, missing ${toRead - read}.")
-        }
     }
 
     return bytes.toByteArray().toString(charset)

@@ -156,6 +156,19 @@ internal class InputStreamExtensionsTest {
         assertThat(inputStream.use { it.readNullTerminatedString(charset = StandardCharsets.ISO_8859_1) }).isEqualTo("H\u00e9")
     }
 
+    @Test
+    internal fun `should read fixed length string that fills the whole field without null terminator`() {
+
+        val bytes = "HelloWorld".toByteArray() + 0.toByte()
+
+        val inputStream = ByteArrayInputStream(bytes)
+
+        inputStream.use {
+            assertThat(it.readNullTerminatedString(fixedLength = 10u)).isEqualTo("HelloWorld")
+            assertThat(inputStream.available()).isEqualTo(1)
+        }
+    }
+
     @Nested
     inner class ReadLittleEndian {
 
