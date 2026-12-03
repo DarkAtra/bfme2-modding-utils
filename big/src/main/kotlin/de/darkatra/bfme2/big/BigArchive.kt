@@ -1,6 +1,7 @@
 package de.darkatra.bfme2.big
 
 import de.darkatra.bfme2.PublicApi
+import de.darkatra.bfme2.readNBytesExactly
 import de.darkatra.bfme2.readNullTerminatedString
 import de.darkatra.bfme2.toBigEndianBytes
 import de.darkatra.bfme2.toBigEndianUInt
@@ -145,13 +146,13 @@ class BigArchive(
 
         path.inputStream().buffered().use {
             it.skipNBytes(4) // skip fourCC
-            it.readNBytes(4).toBigEndianUInt() // archive size
-            val numberOfEntries = it.readNBytes(4).toBigEndianUInt()
-            it.readNBytes(4).toBigEndianUInt() // data start
+            it.readNBytesExactly(4).toBigEndianUInt() // archive size
+            val numberOfEntries = it.readNBytesExactly(4).toBigEndianUInt()
+            it.readNBytesExactly(4).toBigEndianUInt() // data start
 
             for (i in 0u until numberOfEntries) {
-                val entryOffset = it.readNBytes(4).toBigEndianUInt()
-                val entrySize = it.readNBytes(4).toBigEndianUInt()
+                val entryOffset = it.readNBytesExactly(4).toBigEndianUInt()
+                val entrySize = it.readNBytesExactly(4).toBigEndianUInt()
                 val entryName = it.readNullTerminatedString(charset = NAME_CHARSET)
 
                 val bigArchiveEntry = BigArchiveEntry(

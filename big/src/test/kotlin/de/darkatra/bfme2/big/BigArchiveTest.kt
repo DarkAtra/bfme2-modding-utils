@@ -4,6 +4,7 @@ import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.io.TempDir
+import java.io.EOFException
 import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.deleteIfExists
@@ -121,6 +122,17 @@ internal class BigArchiveTest {
 
         val secondFileBytes = bigArchive.entries[1].inputStream().use { it.readAllBytes() }
         assertThat(secondFileBytes).isEqualTo(worldFile.openStream().buffered().use { it.readAllBytes() })
+    }
+
+    @Test
+    internal fun `should fail to read a truncated big archive`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("truncated.big")
+        Files.write(tempFile, testArchive.openStream().use { it.readNBytes(20) })
+
+        assertThrows<EOFException> {
+            BigArchive.from(tempFile)
+        }
     }
 
     @Test

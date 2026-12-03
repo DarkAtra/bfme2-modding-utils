@@ -1,5 +1,7 @@
 package de.darkatra.bfme2.map.serialization
 
+import com.google.common.collect.HashBasedTable
+import com.google.common.collect.Table
 import com.google.common.io.ByteStreams
 import de.darkatra.bfme2.InvalidDataException
 import de.darkatra.bfme2.map.MapFileCompression
@@ -76,6 +78,76 @@ class MapFileWriterTest {
         assertThrows<IllegalArgumentException> {
             blendTileData.copy(blendDescriptions = blendTileData.blendDescriptions.dropLast(1))
         }
+    }
+
+    @Test
+    fun `should fail to create height map with an area that does not match its dimensions`() {
+
+        val heightMap = TestUtils.getInputStream(TestUtils.UNCOMPRESSED_MAP_PATH).use(MapFileReader()::read).heightMap
+
+        assertThrows<IllegalArgumentException> {
+            heightMap.copy(area = heightMap.area + 1u)
+        }
+    }
+
+    @Test
+    fun `should fail to create height map with elevations that do not match its dimensions`() {
+
+        val heightMap = TestUtils.getInputStream(TestUtils.UNCOMPRESSED_MAP_PATH).use(MapFileReader()::read).heightMap
+
+        assertThrows<IllegalArgumentException> {
+            heightMap.copy(elevations = HashBasedTable.create(heightMap.elevations).also { it.remove(0u, 0u) })
+        }
+    }
+
+    @Test
+    fun `should fail to create map with blend tile data that does not match the height map dimensions`() {
+
+        val parsedMapFile = TestUtils.getInputStream(TestUtils.UNCOMPRESSED_MAP_PATH).use(MapFileReader()::read)
+        val blendTileData = parsedMapFile.blendTileData
+
+        assertThrows<IllegalArgumentException> {
+            parsedMapFile.copy(blendTileData = blendTileData.copy(tiles = HashBasedTable.create(blendTileData.tiles).also { it.remove(0u, 0u) }))
+        }
+    }
+
+    @Test
+    fun `should write and read map with a resized height map`() {
+
+        val parsedMapFile = TestUtils.getInputStream(TestUtils.UNCOMPRESSED_MAP_PATH).use(MapFileReader()::read)
+        val heightMap = parsedMapFile.heightMap
+        val width = heightMap.width - 1u
+        val area = width * heightMap.height
+
+        val editedMapFile = parsedMapFile.copy(
+            heightMap = heightMap.copy(width = width, area = area, elevations = heightMap.elevations.croppedTo(width)),
+            blendTileData = with(parsedMapFile.blendTileData) {
+                copy(
+                    numberOfTiles = area,
+                    tiles = tiles.croppedTo(width),
+                    blends = blends.croppedTo(width),
+                    threeWayBlends = threeWayBlends.croppedTo(width),
+                    cliffTextures = cliffTextures.croppedTo(width),
+                    impassability = impassability.croppedTo(width),
+                    impassabilityToPlayers = impassabilityToPlayers.croppedTo(width),
+                    passageWidths = passageWidths.croppedTo(width),
+                    taintability = taintability.croppedTo(width),
+                    extraPassability = extraPassability.croppedTo(width),
+                    flammability = flammability.croppedTo(width),
+                    visibility = visibility.croppedTo(width)
+                )
+            }
+        )
+
+        val writtenBytes = ByteArrayOutputStream().use {
+            MapFileWriter().write(it, editedMapFile, MapFileCompression.UNCOMPRESSED)
+            it.toByteArray()
+        }
+
+        val writtenMapFile = writtenBytes.inputStream().use(MapFileReader()::read)
+
+        assertThat(writtenMapFile.heightMap.width).isEqualTo(width)
+        assertThat(writtenMapFile).isEqualTo(editedMapFile)
     }
 
     @Test
@@ -159,6 +231,10 @@ class MapFileWriterTest {
         val writtenMapFile = writtenBytes.inputStream().use(MapFileReader()::read)
 
         assertThat(writtenMapFile).isEqualTo(parsedMapFile)
+    }
+
+    private fun <V : Any> Table<UInt, UInt, V>.croppedTo(width: UInt): Table<UInt, UInt, V> {
+        return HashBasedTable.create(this).also { table -> table.rowKeySet().filter { it >= width }.forEach { table.rowMap().remove(it) } }
     }
 
     companion object {

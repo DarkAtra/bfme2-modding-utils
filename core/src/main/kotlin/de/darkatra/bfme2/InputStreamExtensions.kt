@@ -14,6 +14,22 @@ fun InputStream.readNBytes(length: UInt): ByteArray {
     return readNBytes(lengthAsInt)
 }
 
+fun InputStream.readNBytesExactly(length: UInt): ByteArray {
+    val lengthAsInt = length.toInt()
+    if (lengthAsInt < 0) {
+        throw IllegalStateException("Can not read more than ${Int.MAX_VALUE} bytes.")
+    }
+    return readNBytesExactly(lengthAsInt)
+}
+
+fun InputStream.readNBytesExactly(length: Int): ByteArray {
+    val bytes = readNBytes(length)
+    if (bytes.size != length) {
+        throw EOFException("Unexpected end of input stream, expected $length bytes but only ${bytes.size} were available.")
+    }
+    return bytes
+}
+
 fun InputStream.readByte(): Byte {
     val read = this.read()
     if (read == -1) {
@@ -23,16 +39,16 @@ fun InputStream.readByte(): Byte {
 }
 
 fun InputStream.readUByte(): UByte = this.readByte().toUByte()
-fun InputStream.readShort(): Short = this.readNBytes(2).toLittleEndianShort()
-fun InputStream.readUShort(): UShort = this.readNBytes(2).toLittleEndianUShort()
-fun InputStream.readInt(): Int = this.readNBytes(4).toLittleEndianInt()
-fun InputStream.readUInt(): UInt = this.readNBytes(4).toLittleEndianUInt()
-fun InputStream.readULong(): ULong = this.readNBytes(8).toLittleEndianULong()
-fun InputStream.readFloat(): Float = this.readNBytes(4).toLittleEndianFloat()
+fun InputStream.readShort(): Short = this.readNBytesExactly(2).toLittleEndianShort()
+fun InputStream.readUShort(): UShort = this.readNBytesExactly(2).toLittleEndianUShort()
+fun InputStream.readInt(): Int = this.readNBytesExactly(4).toLittleEndianInt()
+fun InputStream.readUInt(): UInt = this.readNBytesExactly(4).toLittleEndianUInt()
+fun InputStream.readULong(): ULong = this.readNBytesExactly(8).toLittleEndianULong()
+fun InputStream.readFloat(): Float = this.readNBytesExactly(4).toLittleEndianFloat()
 fun InputStream.readBoolean(): Boolean = this.readByte().toBoolean()
 fun InputStream.readUIntAsBoolean(): Boolean {
     val result = this.readByte().toBoolean()
-    val unused = readNBytes(3).reduce { acc, byte -> acc or byte }
+    val unused = readNBytesExactly(3).reduce { acc, byte -> acc or byte }
     if (unused != 0.toByte()) {
         throw InvalidDataException("Unexpected non empty bytes after boolean found.")
     }
@@ -45,7 +61,7 @@ fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.US_
         else -> 1
     }
     val stringLength = this.readUShort()
-    return this.readNBytes(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
+    return this.readNBytesExactly(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
 }
 
 fun InputStream.readNullTerminatedString(fixedLength: UInt? = null, charset: Charset = StandardCharsets.US_ASCII): String {
@@ -114,7 +130,7 @@ fun InputStream.read7BitIntPrefixedString(): String {
         return ""
     }
 
-    return this.readNBytes(stringLength).toString(StandardCharsets.UTF_8)
+    return this.readNBytesExactly(stringLength).toString(StandardCharsets.UTF_8)
 }
 
 fun InputStream.exhaust(): Long {

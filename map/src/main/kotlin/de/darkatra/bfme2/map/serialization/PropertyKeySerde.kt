@@ -8,6 +8,7 @@ import de.darkatra.bfme2.map.serialization.model.DataSectionHolder
 import de.darkatra.bfme2.map.serialization.model.DataSectionLeaf
 import de.darkatra.bfme2.map.serialization.postprocessing.PostProcessor
 import de.darkatra.bfme2.map.serialization.preprocessing.PreProcessor
+import de.darkatra.bfme2.readNBytesExactly
 import de.darkatra.bfme2.toLittleEndianBytes
 import de.darkatra.bfme2.toLittleEndianUInt
 import io.goodforgod.graalvm.hint.annotation.ReflectionHint
@@ -48,7 +49,7 @@ internal class PropertyKeySerde(
 
         val propertyType = propertyTypeSerde.deserialize(inputStream)
 
-        val assetNameIndex = byteArrayOf(*inputStream.readNBytes(3), 0).toLittleEndianUInt()
+        val assetNameIndex = byteArrayOf(*inputStream.readNBytesExactly(3), 0).toLittleEndianUInt()
         val assetName = serializationContext.getAssetName(assetNameIndex)
 
         return PropertyKey(

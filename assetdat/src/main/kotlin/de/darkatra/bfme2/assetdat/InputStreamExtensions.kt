@@ -1,5 +1,6 @@
 package de.darkatra.bfme2.assetdat
 
+import de.darkatra.bfme2.readNBytesExactly
 import de.darkatra.bfme2.readUByte
 import java.io.InputStream
 import java.nio.charset.Charset
@@ -11,5 +12,5 @@ internal fun InputStream.readUBytePrefixedString(charset: Charset = StandardChar
         else -> 1
     }
     val stringLength = this.readUByte().toUInt()
-    return this.readNBytes(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
+    return this.readNBytesExactly(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
 }

@@ -6,6 +6,7 @@ import de.darkatra.bfme2.map.serialization.model.DataSection
 import de.darkatra.bfme2.map.serialization.model.DataSectionLeaf
 import de.darkatra.bfme2.map.serialization.postprocessing.PostProcessor
 import de.darkatra.bfme2.map.serialization.preprocessing.PreProcessor
+import de.darkatra.bfme2.readNBytesExactly
 import io.goodforgod.graalvm.hint.annotation.ReflectionHint
 import java.io.OutputStream
 import java.nio.charset.StandardCharsets
@@ -29,7 +30,7 @@ internal class FourByteStringSerde(
     }
 
     override fun deserialize(inputStream: CountingInputStream): String {
-        return inputStream.readNBytes(4).toString(StandardCharsets.UTF_8).also {
+        return inputStream.readNBytesExactly(4).toString(StandardCharsets.UTF_8).also {
             postProcessor.postProcess(it, context)
         }
     }

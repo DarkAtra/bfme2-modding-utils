@@ -7,6 +7,7 @@ import de.darkatra.bfme2.map.camera.Cameras
 import de.darkatra.bfme2.map.environment.EnvironmentData
 import de.darkatra.bfme2.map.globallighting.GlobalLighting
 import de.darkatra.bfme2.map.heightmap.HeightMap
+import de.darkatra.bfme2.map.heightmap.hasDimensions
 import de.darkatra.bfme2.map.librarymap.LibraryMapsList
 import de.darkatra.bfme2.map.multiplayerposition.MultiplayerPositions
 import de.darkatra.bfme2.map.`object`.Objects
@@ -68,4 +69,28 @@ data class MapFile(
     val waypointList: WaypointList,
     @SerializationOrder(SerializationOrder.HIGHEST_PRECEDENCE + 2)
     val worldInfo: WorldInfo
-)
+) {
+
+    init {
+        val blendTileDataTables = with(blendTileData) {
+            mapOf(
+                "tiles" to tiles,
+                "blends" to blends,
+                "threeWayBlends" to threeWayBlends,
+                "cliffTextures" to cliffTextures,
+                "impassability" to impassability,
+                "impassabilityToPlayers" to impassabilityToPlayers,
+                "passageWidths" to passageWidths,
+                "taintability" to taintability,
+                "extraPassability" to extraPassability,
+                "flammability" to flammability,
+                "visibility" to visibility
+            )
+        }
+        blendTileDataTables.forEach { (name, table) ->
+            require(table.hasDimensions(heightMap.width, heightMap.height)) {
+                "blendTileData.$name must contain exactly one value for every cell of the height map (${heightMap.width}x${heightMap.height})."
+            }
+        }
+    }
+}

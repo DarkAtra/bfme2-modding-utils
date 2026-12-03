@@ -169,6 +169,46 @@ internal class InputStreamExtensionsTest {
         }
     }
 
+    @Test
+    internal fun `should fail to read fixed size values that end early`() {
+
+        val readers = mapOf<String, (InputStream) -> Any>(
+            "readShort" to { it.readShort() },
+            "readUShort" to { it.readUShort() },
+            "readInt" to { it.readInt() },
+            "readUInt" to { it.readUInt() },
+            "readULong" to { it.readULong() },
+            "readFloat" to { it.readFloat() },
+            "readUIntAsBoolean" to { it.readUIntAsBoolean() },
+        )
+
+        readers.forEach { (name, reader) ->
+            assertThrows<EOFException>(name) {
+                ByteArrayInputStream(byteArrayOf(0x01)).use { reader(it) }
+            }
+        }
+    }
+
+    @Test
+    internal fun `should fail to read UShort prefixed string that ends before its length`() {
+
+        val bytes = byteArrayOf(17, 0, 76, 111)
+
+        assertThrows<EOFException> {
+            ByteArrayInputStream(bytes).use { it.readUShortPrefixedString() }
+        }
+    }
+
+    @Test
+    internal fun `should fail to read 7 bit int prefixed string that ends before its length`() {
+
+        val bytes = byteArrayOf(5, 97, 98)
+
+        assertThrows<EOFException> {
+            ByteArrayInputStream(bytes).use { it.read7BitIntPrefixedString() }
+        }
+    }
+
     @Nested
     inner class ReadLittleEndian {
 
