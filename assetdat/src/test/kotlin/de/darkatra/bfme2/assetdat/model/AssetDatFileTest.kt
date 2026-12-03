@@ -6,8 +6,14 @@ import de.darkatra.bfme2.assetdat.AssetDatFileWriter
 import de.darkatra.bfme2.assetdat.TestUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertDoesNotThrow
+import org.junit.jupiter.api.assertThrows
+import org.junit.jupiter.params.ParameterizedTest
+import org.junit.jupiter.params.provider.Arguments
+import org.junit.jupiter.params.provider.MethodSource
 import java.io.ByteArrayOutputStream
 import java.time.Instant
+import java.util.stream.Stream
 
 class AssetDatFileTest {
 
@@ -95,6 +101,52 @@ class AssetDatFileTest {
     }
 
     @Test
+    fun `should create assetdat with asset entries that belong to their asset`() {
+
+        assertDoesNotThrow {
+            AssetDatFile(
+                assets = listOf(
+                    asset(
+                        "foo.w3d",
+                        "FOO" to AssetEntryKind.HLOD,
+                        "FOO.BODY" to AssetEntryKind.MESH,
+                        "FOO.BOX" to AssetEntryKind.BOX,
+                        "H*FOO" to AssetEntryKind.HIERARCHY,
+                        "A*BAR_SKL.FOO" to AssetEntryKind.ANIMATION,
+                    ),
+                    asset("Foo.tga", "foo.tga" to AssetEntryKind.TEXTURE),
+                    asset("foo.fx", "foo.fx" to AssetEntryKind.FX_SHADER),
+                )
+            )
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("assetEntriesNotBelongingToTheirAsset")
+    fun `should fail to create assetdat with asset entries that do not belong to their asset`(assetName: String, assetEntryName: String, kind: AssetEntryKind) {
+
+        assertThrows<IllegalArgumentException> {
+            AssetDatFile(assets = listOf(asset(assetName, assetEntryName to kind)))
+        }
+    }
+
+    @Test
+    fun `should fail to create assetdat with duplicate asset names`() {
+
+        assertThrows<IllegalArgumentException> {
+            AssetDatFile(assets = listOf(asset("foo.tga"), asset("FOO.tga")))
+        }
+    }
+
+    @Test
+    fun `should fail to create assetdat with duplicate asset entry names`() {
+
+        assertThrows<IllegalArgumentException> {
+            AssetDatFile(assets = listOf(asset("foo.w3d", "FOO.BODY" to AssetEntryKind.MESH, "foo.body" to AssetEntryKind.MESH)))
+        }
+    }
+
+    @Test
     fun `should have the same byte size when writing a merged assetdat`() {
 
         val expectedFileSize = TestUtils.getInputStream("/assetdats/asset-2-3-merged.dat").use(ByteStreams::exhaust)
@@ -107,5 +159,31 @@ class AssetDatFileTest {
         }
 
         assertThat(bytesWritten).isEqualTo(expectedFileSize)
+    }
+
+    private fun asset(name: String, vararg assetEntries: Pair<String, AssetEntryKind>): Asset {
+        return Asset(
+            name = name,
+            fileTime = Instant.parse("2006-01-01T00:00:00Z"),
+            assetEntries = assetEntries.map { (assetEntryName, kind) ->
+                AssetEntry(name = assetEntryName, kind = kind, offset = 0u, size = 0u, dependencyNames = emptyList())
+            }
+        )
+    }
+
+    companion object {
+        @JvmStatic
+        fun assetEntriesNotBelongingToTheirAsset(): Stream<Arguments> {
+            return Stream.of(
+                Arguments.of("foo.w3d", "BAR", AssetEntryKind.HLOD),
+                Arguments.of("foo.w3d", "BAR.BODY", AssetEntryKind.MESH),
+                Arguments.of("foo.w3d", "FOO", AssetEntryKind.HIERARCHY),
+                Arguments.of("foo.w3d", "H*BAR", AssetEntryKind.HIERARCHY),
+                Arguments.of("foo.w3d", "A*FOO", AssetEntryKind.ANIMATION),
+                Arguments.of("foo.w3d", "A*FOO_SKL.BAR", AssetEntryKind.ANIMATION),
+                Arguments.of("foo.tga", "bar.tga", AssetEntryKind.TEXTURE),
+                Arguments.of("foo.fx", "bar.fx", AssetEntryKind.FX_SHADER),
+            )
+        }
     }
 }

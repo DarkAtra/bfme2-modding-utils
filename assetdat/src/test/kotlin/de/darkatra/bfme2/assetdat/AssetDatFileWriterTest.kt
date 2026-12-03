@@ -59,7 +59,7 @@ class AssetDatFileWriterTest {
                     fileTime = Instant.parse("2024-01-01T00:00:00Z"),
                     assetEntries = listOf(
                         AssetEntry(
-                            name = "b".repeat(255),
+                            name = "a".repeat(251) + ".bbb",
                             kind = AssetEntryKind.MESH,
                             offset = 0u,
                             size = 1u,
