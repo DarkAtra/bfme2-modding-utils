@@ -14,7 +14,7 @@ data class AssetDatFile(
         val assets = assets.toMutableList()
 
         for (asset in other.assets) {
-            assets.removeIf { it.name == asset.name }
+            assets.removeIf { it.name.equals(asset.name, ignoreCase = true) }
             assets.add(asset)
         }
 

@@ -7,6 +7,7 @@ import de.darkatra.bfme2.assetdat.TestUtils
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 
 class AssetDatFileTest {
 
@@ -72,6 +73,25 @@ class AssetDatFileTest {
         val assetMerged = asset2.merge(asset3)
 
         assertThat(assetMerged).isEqualTo(expectedAssetMerged)
+    }
+
+    @Test
+    fun `should overwrite existing assets with a different case when merging`() {
+
+        val originalAsset = Asset(
+            name = "apt_CahClass_1.tga",
+            fileTime = Instant.parse("2006-01-01T00:00:00Z"),
+            assetEntries = listOf(AssetEntry(name = "apt_cahclass_1.tga", kind = AssetEntryKind.TEXTURE, offset = 0u, size = 0u, dependencyNames = emptyList()))
+        )
+        val modAsset = Asset(
+            name = "apt_cahclass_1.tga",
+            fileTime = Instant.parse("2024-01-01T00:00:00Z"),
+            assetEntries = listOf(AssetEntry(name = "apt_cahclass_1.tga", kind = AssetEntryKind.TEXTURE, offset = 0u, size = 0u, dependencyNames = emptyList()))
+        )
+
+        val assetMerged = AssetDatFile(assets = listOf(originalAsset)).merge(AssetDatFile(assets = listOf(modAsset)))
+
+        assertThat(assetMerged.assets).containsExactly(modAsset)
     }
 
     @Test
