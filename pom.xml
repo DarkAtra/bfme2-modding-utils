@@ -63,7 +63,7 @@
 
         <kotlin.code.style>official</kotlin.code.style>
 
-        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <java.version>17</java.version>
 
         <guava.version>33.8.0-jre</guava.version>
