@@ -7,6 +7,7 @@ import de.darkatra.bfme2.Vector3
 import de.darkatra.bfme2.readByte
 import de.darkatra.bfme2.readFloat
 import de.darkatra.bfme2.readNullTerminatedString
+import de.darkatra.bfme2.readUByte
 import de.darkatra.bfme2.readUInt
 import java.io.InputStream
 
@@ -35,9 +36,9 @@ data class W3dBox(
             val version = inputStream.readUInt()
             val flags = inputStream.readUInt()
             val name = inputStream.readNullTerminatedString(fixedLength = 32u)
-            val r = inputStream.readByte().toUInt()
-            val g = inputStream.readByte().toUInt()
-            val b = inputStream.readByte().toUInt()
+            val r = inputStream.readUByte().toUInt()
+            val g = inputStream.readUByte().toUInt()
+            val b = inputStream.readUByte().toUInt()
             val unusedAlpha = inputStream.readByte()
             if (unusedAlpha != 0.toByte()) {
                 throw InvalidDataException("Expected unusedAlpha to be 0 reading W3dBox.")

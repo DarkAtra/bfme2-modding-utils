@@ -8,6 +8,7 @@ import de.darkatra.bfme2.map.serialization.model.DataSectionLeaf
 import de.darkatra.bfme2.map.serialization.postprocessing.PostProcessor
 import de.darkatra.bfme2.map.serialization.preprocessing.PreProcessor
 import de.darkatra.bfme2.readByte
+import de.darkatra.bfme2.readUByte
 import de.darkatra.bfme2.writeByte
 import io.goodforgod.graalvm.hint.annotation.ReflectionHint
 import java.io.OutputStream
@@ -32,9 +33,9 @@ internal class FourByteColorSerde(
 
     override fun deserialize(inputStream: CountingInputStream): Color {
 
-        val r = inputStream.readByte().toUInt()
-        val g = inputStream.readByte().toUInt()
-        val b = inputStream.readByte().toUInt()
+        val r = inputStream.readUByte().toUInt()
+        val g = inputStream.readUByte().toUInt()
+        val b = inputStream.readUByte().toUInt()
 
         val unusedAlpha = inputStream.readByte()
         if (unusedAlpha != 0.toByte()) {

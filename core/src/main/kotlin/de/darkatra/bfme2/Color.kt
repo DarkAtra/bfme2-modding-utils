@@ -12,12 +12,7 @@ data class Color(
         green: UInt,
         blue: UInt,
         alpha: UInt = 255u
-    ) : this(
-        (alpha and 0xFFu shl 24) or
-            (red and 0xFFu shl 16) or
-            (green and 0xFFu shl 8) or
-            (blue and 0xFFu shl 0)
-    )
+    ) : this(toRgba(red, green, blue, alpha))
 
     val red: UInt
         get() = rgba shr 16 and 0xFFu
@@ -32,18 +27,21 @@ data class Color(
     val alpha: UInt
         get() = rgba shr 24 and 0xFFu
 
-    init {
-        require(red <= 255u) {
-            "red outside of expected range: $red"
-        }
-        require(green <= 255u) {
-            "green outside of expected range: $green"
-        }
-        require(blue <= 255u) {
-            "blue outside of expected range: $blue"
-        }
-        require(alpha <= 255u) {
-            "alpha outside of expected range: $alpha"
+    private companion object {
+        fun toRgba(red: UInt, green: UInt, blue: UInt, alpha: UInt): UInt {
+            require(red <= 255u) {
+                "red outside of expected range: $red"
+            }
+            require(green <= 255u) {
+                "green outside of expected range: $green"
+            }
+            require(blue <= 255u) {
+                "blue outside of expected range: $blue"
+            }
+            require(alpha <= 255u) {
+                "alpha outside of expected range: $alpha"
+            }
+            return (alpha shl 24) or (red shl 16) or (green shl 8) or blue
         }
     }
 }
