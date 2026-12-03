@@ -8,7 +8,17 @@ internal class BigArchiveEntryOutputStream(
     private val outputStream: ByteArrayOutputStream
 ) : FilterOutputStream(outputStream) {
 
-    override fun flush() {
+    override fun write(b: Int) {
+        outputStream.write(b)
+        updateEntry()
+    }
+
+    override fun write(b: ByteArray, off: Int, len: Int) {
+        outputStream.write(b, off, len)
+        updateEntry()
+    }
+
+    private fun updateEntry() {
         bigArchiveEntry.hasPendingChanges = true
         bigArchiveEntry.size = outputStream.size().toUInt()
     }

@@ -162,6 +162,75 @@ internal class BigArchiveTest {
     }
 
     @Test
+    internal fun `should not duplicate entries when reading a big archive from disk again`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        val bigArchive = BigArchive.from(tempFile)
+        bigArchive.readFromDisk()
+
+        assertThat(bigArchive.entries.map(BigArchiveEntry::name)).containsExactly("/test/hello.txt", "/test/world.txt")
+    }
+
+    @Test
+    internal fun `should write content of a new big archive entry that was not flushed`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        val bigArchive = BigArchive.from(tempFile)
+        bigArchive.createEntry("/test/new.txt").outputStream().write("new".toByteArray())
+        bigArchive.writeToDisk()
+
+        assertThatEntriesHaveContent(
+            BigArchive.from(tempFile),
+            "/test/hello.txt" to helloFile.openStream().buffered().use { it.readAllBytes() },
+            "/test/new.txt" to "new".toByteArray(),
+            "/test/world.txt" to worldFile.openStream().buffered().use { it.readAllBytes() }
+        )
+    }
+
+    @Test
+    internal fun `should write content of an existing big archive entry that was not flushed`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        val bigArchive = BigArchive.from(tempFile)
+        bigArchive.getEntry("/test/hello.txt")!!.outputStream().write("changed".toByteArray())
+        bigArchive.writeToDisk()
+
+        assertThatEntriesHaveContent(
+            BigArchive.from(tempFile),
+            "/test/hello.txt" to "changed".toByteArray(),
+            "/test/world.txt" to worldFile.openStream().buffered().use { it.readAllBytes() }
+        )
+    }
+
+    @Test
+    internal fun `should replace big archive entry content when obtaining another output stream`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        testArchive.openStream().buffered().use { input -> Files.copy(input, tempFile) }
+
+        val bigArchive = BigArchive.from(tempFile)
+        val entry = bigArchive.getEntry("/test/hello.txt")!!
+        entry.outputStream().use { it.write("first".toByteArray()) }
+        entry.outputStream().use { it.write("second".toByteArray()) }
+
+        assertThat(entry.inputStream().use { it.readAllBytes() }).isEqualTo("second".toByteArray())
+
+        bigArchive.writeToDisk()
+
+        assertThatEntriesHaveContent(
+            BigArchive.from(tempFile),
+            "/test/hello.txt" to "second".toByteArray(),
+            "/test/world.txt" to worldFile.openStream().buffered().use { it.readAllBytes() }
+        )
+    }
+
+    @Test
     internal fun `should write and read big archive entry names with non-ascii characters as ISO-8859-1`(@TempDir tempDir: Path) {
 
         val entryName = "/test/h\u00e9llo.txt"
@@ -210,6 +279,13 @@ internal class BigArchiveTest {
 
         assertThrows<IllegalArgumentException> {
             bigArchive.createEntry("a".repeat(260))
+        }
+    }
+
+    private fun assertThatEntriesHaveContent(bigArchive: BigArchive, vararg expectedEntries: Pair<String, ByteArray>) {
+        assertThat(bigArchive.entries.map(BigArchiveEntry::name)).containsExactly(*expectedEntries.map { it.first }.toTypedArray())
+        expectedEntries.forEach { (name, content) ->
+            assertThat(bigArchive.getEntry(name)!!.inputStream().use { it.readAllBytes() }).`as`(name).isEqualTo(content)
         }
     }
 

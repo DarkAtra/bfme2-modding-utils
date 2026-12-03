@@ -30,9 +30,12 @@ class BigArchiveEntry(
     }
 
     /**
-     * Obtains an output stream for this entry.
+     * Obtains an output stream that replaces the content of this entry.
      */
     fun outputStream(): OutputStream {
+        pendingOutputStream.reset()
+        hasPendingChanges = true
+        size = 0u
         return BigArchiveEntryOutputStream(this, pendingOutputStream)
     }
 }

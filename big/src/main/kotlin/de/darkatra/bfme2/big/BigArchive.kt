@@ -139,6 +139,10 @@ class BigArchive(
             return
         }
 
+        if (_entries.isNotEmpty()) {
+            _entries.clear()
+        }
+
         path.inputStream().buffered().use {
             it.skipNBytes(4) // skip fourCC
             it.readNBytes(4).toBigEndianUInt() // archive size
