@@ -19,6 +19,7 @@ import java.io.PushbackInputStream
 import java.io.UnsupportedEncodingException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
+import java.util.zip.Inflater
 import java.util.zip.InflaterInputStream
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.exists
@@ -102,7 +103,17 @@ class MapFileReader(
 
         val inputStreamSize = getInputStreamSize(bufferedInputStream)
 
-        val countingInputStream = CountingInputStream(decodeIfNecessary(bufferedInputStream).let {
+        val inflater = Inflater()
+        try {
+            return read(bufferedInputStream, inflater, inputStreamSize)
+        } finally {
+            inflater.end()
+        }
+    }
+
+    private fun read(bufferedInputStream: BufferedInputStream, inflater: Inflater, inputStreamSize: Long): MapFile {
+
+        val countingInputStream = CountingInputStream(decodeIfNecessary(bufferedInputStream, inflater).let {
             when (debugMode) {
                 true -> RollingWindowInputStream(it, 8 * 4)
                 false -> it
@@ -151,7 +162,12 @@ class MapFileReader(
         }
 
         bufferedInputStream.mark(Int.MAX_VALUE)
-        val inputStreamSize = decodeIfNecessary(bufferedInputStream).exhaust()
+        val inflater = Inflater()
+        val inputStreamSize = try {
+            decodeIfNecessary(bufferedInputStream, inflater).exhaust()
+        } finally {
+            inflater.end()
+        }
         bufferedInputStream.reset()
 
         return inputStreamSize
@@ -173,7 +189,7 @@ class MapFileReader(
         return assetNames
     }
 
-    private fun decodeIfNecessary(inputStream: InputStream): InputStream {
+    private fun decodeIfNecessary(inputStream: InputStream, inflater: Inflater): InputStream {
 
         val pushbackInputStream = PushbackInputStream(inputStream, 4)
         val fourCCBytes = pushbackInputStream.readNBytes(4)
@@ -184,7 +200,7 @@ class MapFileReader(
             // skip 4 size bytes, we don't need that information
             MapFileCompression.REFPACK.fourCC -> RefPackInputStream(SkippingInputStream(pushbackInputStream, 4))
             // skip 4 size bytes, we don't need that information
-            MapFileCompression.ZLIB.fourCC -> InflaterInputStream(SkippingInputStream(pushbackInputStream, 4))
+            MapFileCompression.ZLIB.fourCC -> InflaterInputStream(SkippingInputStream(pushbackInputStream, 4), inflater)
             else -> throw UnsupportedEncodingException("Encoding '0x${fourCCBytes.toHexString()}' is not supported.")
         }
     }

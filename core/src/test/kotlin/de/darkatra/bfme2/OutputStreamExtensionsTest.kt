@@ -44,6 +44,59 @@ internal class OutputStreamExtensionsTest {
         assertThat(outputStream.toByteArray()).isEqualTo(byteArrayOf(0, 127.toByte(), (-128).toByte(), -1))
     }
 
+    @Test
+    internal fun `should write UShort prefixed string with ISO-8859-1 encoding by default`() {
+
+        val outputStream = ByteArrayOutputStream()
+
+        outputStream.use { it.writeUShortPrefixedString("H\u00e9") }
+
+        assertThat(outputStream.toByteArray()).isEqualTo(byteArrayOf(2, 0, 72, 0xE9.toByte()))
+    }
+
+    @Test
+    internal fun `should not write UShort prefixed string with characters that can not be encoded`() {
+
+        val outputStream = ByteArrayOutputStream()
+
+        assertThrows<IllegalArgumentException> {
+            outputStream.use { it.writeUShortPrefixedString("\u20ac") }
+        }
+        assertThat(outputStream.toByteArray()).isEmpty()
+    }
+
+    @Test
+    internal fun `should not write UShort prefixed string with a character outside of the basic multilingual plane as US_ASCII`() {
+
+        val outputStream = ByteArrayOutputStream()
+
+        assertThrows<IllegalArgumentException> {
+            outputStream.use { it.writeUShortPrefixedString("\uD83D\uDE00", StandardCharsets.US_ASCII) }
+        }
+        assertThat(outputStream.toByteArray()).isEmpty()
+    }
+
+    @Test
+    internal fun `should not write UShort prefixed string with an unpaired surrogate as UTF_16`() {
+
+        val outputStream = ByteArrayOutputStream()
+
+        assertThrows<IllegalArgumentException> {
+            outputStream.use { it.writeUShortPrefixedString("\uD83D", StandardCharsets.UTF_16LE) }
+        }
+        assertThat(outputStream.toByteArray()).isEmpty()
+    }
+
+    @Test
+    internal fun `should write UShort prefixed string with a character outside of the basic multilingual plane as UTF_16`() {
+
+        val outputStream = ByteArrayOutputStream()
+
+        outputStream.use { it.writeUShortPrefixedString("\uD83D\uDE00", StandardCharsets.UTF_16LE) }
+
+        assertThat(outputStream.toByteArray()).isEqualTo(byteArrayOf(2, 0, 0x3D, 0xD8.toByte(), 0x00, 0xDE.toByte()))
+    }
+
     @Nested
     inner class WriteLittleEndian {
 

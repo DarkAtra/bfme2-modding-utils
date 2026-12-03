@@ -157,6 +157,22 @@ internal class InputStreamExtensionsTest {
     }
 
     @Test
+    internal fun `should read null terminated string with ISO-8859-1 encoding by default`() {
+
+        val inputStream = ByteArrayInputStream(byteArrayOf(72, 0xE9.toByte(), 0))
+
+        assertThat(inputStream.use { it.readNullTerminatedString() }).isEqualTo("H\u00e9")
+    }
+
+    @Test
+    internal fun `should read UShort prefixed string with ISO-8859-1 encoding by default`() {
+
+        val inputStream = ByteArrayInputStream(byteArrayOf(2, 0, 72, 0xE9.toByte()))
+
+        assertThat(inputStream.use { it.readUShortPrefixedString() }).isEqualTo("H\u00e9")
+    }
+
+    @Test
     internal fun `should read fixed length string that fills the whole field without null terminator`() {
 
         val bytes = "HelloWorld".toByteArray() + 0.toByte()

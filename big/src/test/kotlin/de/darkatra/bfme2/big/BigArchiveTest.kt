@@ -136,6 +136,39 @@ internal class BigArchiveTest {
     }
 
     @Test
+    internal fun `should fail to read a big archive entry that ends before its size`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        val archiveBytes = testArchive.openStream().use { it.readAllBytes() }
+        Files.write(tempFile, archiveBytes)
+
+        val bigArchive = BigArchive.from(tempFile)
+        val lastEntry = bigArchive.entries.maxBy(BigArchiveEntry::offset)
+        Files.write(tempFile, archiveBytes.copyOf(archiveBytes.size - 1))
+
+        assertThrows<EOFException> {
+            lastEntry.inputStream().use { it.readAllBytes() }
+        }
+    }
+
+    @Test
+    internal fun `should not overwrite a big archive if one of its entries ends before its size`(@TempDir tempDir: Path) {
+
+        val tempFile = tempDir.resolve("multiple-files.big")
+        val archiveBytes = testArchive.openStream().use { it.readAllBytes() }
+        Files.write(tempFile, archiveBytes)
+
+        val bigArchive = BigArchive.from(tempFile)
+        val truncatedBytes = archiveBytes.copyOf(archiveBytes.size - 1)
+        Files.write(tempFile, truncatedBytes)
+
+        assertThrows<EOFException> {
+            bigArchive.writeToDisk()
+        }
+        assertThat(tempFile.readBytes()).isEqualTo(truncatedBytes)
+    }
+
+    @Test
     internal fun `should keep existing entries when adding an entry to a big archive read from disk`(@TempDir tempDir: Path) {
 
         val tempFile = tempDir.resolve("multiple-files.big")

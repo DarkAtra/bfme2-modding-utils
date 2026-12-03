@@ -55,7 +55,7 @@ fun InputStream.readUIntAsBoolean(): Boolean {
     return result
 }
 
-fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.US_ASCII): String {
+fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.ISO_8859_1): String {
     val amountOfBytesPerCharacter = when (charset) {
         StandardCharsets.UTF_16LE -> 2
         else -> 1
@@ -64,7 +64,7 @@ fun InputStream.readUShortPrefixedString(charset: Charset = StandardCharsets.US_
     return this.readNBytesExactly(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
 }
 
-fun InputStream.readNullTerminatedString(fixedLength: UInt? = null, charset: Charset = StandardCharsets.US_ASCII): String {
+fun InputStream.readNullTerminatedString(fixedLength: UInt? = null, charset: Charset = StandardCharsets.ISO_8859_1): String {
 
     if (fixedLength != null) {
         val field = readNBytes(fixedLength)

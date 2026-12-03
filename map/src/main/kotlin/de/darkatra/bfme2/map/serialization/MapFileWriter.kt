@@ -17,6 +17,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Path
 import java.nio.file.StandardOpenOption.CREATE_NEW
 import java.nio.file.StandardOpenOption.WRITE
+import java.util.zip.Deflater
 import java.util.zip.DeflaterOutputStream
 import kotlin.io.path.absolutePathString
 import kotlin.io.path.exists
@@ -119,8 +120,8 @@ class MapFileWriter(
         // mapFileSize = fourCC + assetNames + dataSections
         val mapFileSize = MapFileCompression.UNCOMPRESSED.fourCC.length
             .plus(DataSectionLeaf.INT.size + assetNames.map { assetName ->
-                // FIXME: probably breaks if an assetName contains a two byte character
-                DataSectionLeaf.INT.size + sevenBitIntSizeMap.entries.find { it.key.contains(assetName.value.length) }!!.value + assetName.value.length
+                val assetNameSize = assetName.value.toByteArray(StandardCharsets.UTF_8).size
+                DataSectionLeaf.INT.size + sevenBitIntSizeMap.entries.find { it.key.contains(assetNameSize) }!!.value + assetNameSize
             }.sum())
             .plus(mapFileDataSection.size)
             .toInt()
@@ -129,27 +130,32 @@ class MapFileWriter(
             writeFourCC(bufferedOutputStream, compression, mapFileSize)
         }
 
-        val encodedOutputStream = encodeIfNecessary(bufferedOutputStream, compression)
+        val deflater = Deflater()
+        try {
+            val encodedOutputStream = encodeIfNecessary(bufferedOutputStream, compression, deflater)
 
-        writeFourCC(encodedOutputStream, MapFileCompression.UNCOMPRESSED, mapFileSize)
+            writeFourCC(encodedOutputStream, MapFileCompression.UNCOMPRESSED, mapFileSize)
 
-        measureTime {
-            writeAssetNames(assetNames, encodedOutputStream)
-        }.also { elapsedTime ->
-            if (serializationContext.debugMode) {
-                println("Writing asset names took $elapsedTime.")
+            measureTime {
+                writeAssetNames(assetNames, encodedOutputStream)
+            }.also { elapsedTime ->
+                if (serializationContext.debugMode) {
+                    println("Writing asset names took $elapsedTime.")
+                }
             }
+
+            mapFileSerde.serialize(encodedOutputStream, mapFile)
+
+            if (encodedOutputStream is DeflaterOutputStream) {
+                encodedOutputStream.finish()
+            } else if (encodedOutputStream is RefPackOutputStream) {
+                encodedOutputStream.finish()
+            }
+
+            encodedOutputStream.flush()
+        } finally {
+            deflater.end()
         }
-
-        mapFileSerde.serialize(encodedOutputStream, mapFile)
-
-        if (encodedOutputStream is DeflaterOutputStream) {
-            encodedOutputStream.finish()
-        } else if (encodedOutputStream is RefPackOutputStream) {
-            encodedOutputStream.finish()
-        }
-
-        encodedOutputStream.flush()
     }
 
     private fun writeAssetNames(assetNames: Map<UInt, String>, outputStream: OutputStream) {
@@ -163,12 +169,12 @@ class MapFileWriter(
         }
     }
 
-    private fun encodeIfNecessary(outputStream: OutputStream, compression: MapFileCompression): OutputStream {
+    private fun encodeIfNecessary(outputStream: OutputStream, compression: MapFileCompression, deflater: Deflater): OutputStream {
 
         return when (compression) {
             MapFileCompression.UNCOMPRESSED -> outputStream
             MapFileCompression.REFPACK -> RefPackOutputStream(outputStream)
-            MapFileCompression.ZLIB -> DeflaterOutputStream(outputStream)
+            MapFileCompression.ZLIB -> DeflaterOutputStream(outputStream, deflater)
         }
     }
 

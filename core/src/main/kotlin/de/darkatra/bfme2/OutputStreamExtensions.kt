@@ -1,6 +1,8 @@
 package de.darkatra.bfme2
 
 import java.io.OutputStream
+import java.nio.CharBuffer
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
 
@@ -23,12 +25,26 @@ fun OutputStream.writeBooleanAsUInt(boolean: Boolean) {
     this.write(byteArrayOf(0, 0, 0))
 }
 
-fun OutputStream.writeUShortPrefixedString(string: String, charset: Charset = StandardCharsets.US_ASCII) {
-    if (string.length.toUInt() > UShort.MAX_VALUE) {
+fun OutputStream.writeUShortPrefixedString(string: String, charset: Charset = StandardCharsets.ISO_8859_1) {
+    val bytes = string.encodeStrictly(charset)
+    val stringLength = when (charset) {
+        StandardCharsets.UTF_16LE -> bytes.size / 2
+        else -> bytes.size
+    }
+    if (stringLength.toUInt() > UShort.MAX_VALUE) {
         throw IllegalArgumentException("The specified string exceeds the max. allowed length of ${UShort.MAX_VALUE}.")
     }
-    this.writeUShort(string.length.toUShort())
-    this.write(string.toByteArray(charset))
+    this.writeUShort(stringLength.toUShort())
+    this.write(bytes)
+}
+
+private fun String.encodeStrictly(charset: Charset): ByteArray {
+    val buffer = try {
+        charset.newEncoder().encode(CharBuffer.wrap(this))
+    } catch (e: CharacterCodingException) {
+        throw IllegalArgumentException("The specified string '$this' can not be encoded as ${charset.name()}.", e)
+    }
+    return ByteArray(buffer.remaining()).also { buffer.get(it) }
 }
 
 fun OutputStream.write7BitInt(int: Int) {
