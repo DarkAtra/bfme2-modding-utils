@@ -9,6 +9,7 @@ import de.darkatra.bfme2.refpack.RefPackConstants.WINDOW_SIZE
 import java.io.EOFException
 import java.io.InputStream
 import java.util.Objects
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -21,7 +22,7 @@ class RefPackInputStream(
 ) : InputStream() {
 
     private val decompressedSize: Int
-    private val buffer: ByteArray
+    private var buffer = ByteArray(0)
     private var currentPosition: Int = 0
     private var nextPosition: Int = 0
     private var reachedEndOfFile: Boolean = false
@@ -58,7 +59,6 @@ class RefPackInputStream(
         if (decompressedSize < 0) {
             throw InvalidDataException("Decompressed size exceeds the max supported size of ${Int.MAX_VALUE} bytes.")
         }
-        buffer = ByteArray(decompressedSize)
     }
 
     override fun read(): Int {
@@ -163,7 +163,7 @@ class RefPackInputStream(
         if (proceedingDataLength > 112) {
             throw InvalidDataException("ProceedingDataLength is greater than 112")
         }
-        ensureFitsDecompressedSize(proceedingDataLength)
+        ensureCapacity(proceedingDataLength)
 
         val readBytes = readFrom(nextPosition, proceedingDataLength)
         if (readBytes != proceedingDataLength) {
@@ -186,15 +186,21 @@ class RefPackInputStream(
             throw InvalidDataException("Exceeded max value for referencedDataDistance ($MAX_REFERENCED_DATA_DISTANCE)")
         }
 
-        ensureFitsDecompressedSize(referencedDataLength)
+        ensureCapacity(referencedDataLength)
 
         // copy bytes 1 at a time because it's valid for the referenced data pointer to overflow into the initial value of the output data pointer
         copyFromReferencedData(referencedDataDistance, referencedDataLength)
     }
 
-    private fun ensureFitsDecompressedSize(length: Int) {
-        if (nextPosition + length > decompressedSize) {
+    private fun ensureCapacity(length: Int) {
+        if (length > decompressedSize - nextPosition) {
             throw InvalidDataException("Decompressed data exceeds the declared size of $decompressedSize bytes.")
+        }
+
+        // grow the buffer with the actually decompressed data, the declared size could force a huge allocation
+        val requiredSize = nextPosition + length
+        if (requiredSize > buffer.size && buffer.size < WINDOW_SIZE) {
+            buffer = buffer.copyOf(min(max(requiredSize, buffer.size * 2), WINDOW_SIZE))
         }
     }
 

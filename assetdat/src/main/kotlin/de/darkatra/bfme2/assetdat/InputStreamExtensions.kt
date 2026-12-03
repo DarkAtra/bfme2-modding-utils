@@ -1,6 +1,6 @@
 package de.darkatra.bfme2.assetdat
 
-import de.darkatra.bfme2.readByte
+import de.darkatra.bfme2.readUByte
 import java.io.InputStream
 import java.nio.charset.Charset
 import java.nio.charset.StandardCharsets
@@ -10,6 +10,6 @@ internal fun InputStream.readUBytePrefixedString(charset: Charset = StandardChar
         StandardCharsets.UTF_16LE -> 2
         else -> 1
     }
-    val stringLength = this.readByte().toUInt()
+    val stringLength = this.readUByte().toUInt()
     return this.readNBytes(amountOfBytesPerCharacter * stringLength.toInt()).toString(charset)
 }

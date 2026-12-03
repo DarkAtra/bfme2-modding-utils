@@ -1,10 +1,16 @@
 package de.darkatra.bfme2.assetdat
 
 import com.google.common.io.ByteStreams
+import de.darkatra.bfme2.assetdat.model.Asset
+import de.darkatra.bfme2.assetdat.model.AssetDatFile
+import de.darkatra.bfme2.assetdat.model.AssetEntry
+import de.darkatra.bfme2.assetdat.model.AssetEntryKind
 import org.assertj.core.api.Assertions.assertThat
+import org.junit.jupiter.api.Test
 import org.junit.jupiter.params.ParameterizedTest
 import org.junit.jupiter.params.provider.MethodSource
 import java.io.ByteArrayOutputStream
+import java.time.Instant
 import java.util.stream.Stream
 
 class AssetDatFileWriterTest {
@@ -41,6 +47,37 @@ class AssetDatFileWriterTest {
         val writtenFile = writtenBytes.inputStream().use(assetDatFileReader::read)
 
         assertThat(writtenFile).isEqualTo(parsedFile)
+    }
+
+    @Test
+    fun `should write and read assetdat with names longer than 127 characters`() {
+
+        val assetDatFile = AssetDatFile(
+            assets = listOf(
+                Asset(
+                    name = "a".repeat(251) + ".w3d",
+                    fileTime = Instant.parse("2024-01-01T00:00:00Z"),
+                    assetEntries = listOf(
+                        AssetEntry(
+                            name = "b".repeat(255),
+                            kind = AssetEntryKind.MESH,
+                            offset = 0u,
+                            size = 1u,
+                            dependencyNames = listOf("c".repeat(128))
+                        )
+                    )
+                )
+            )
+        )
+
+        val writtenBytes = ByteArrayOutputStream().use {
+            assetDatFileWriter.write(it, assetDatFile)
+            it.toByteArray()
+        }
+
+        val writtenFile = writtenBytes.inputStream().use(assetDatFileReader::read)
+
+        assertThat(writtenFile).isEqualTo(assetDatFile)
     }
 
     companion object {

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.assertThrows
 import java.io.ByteArrayOutputStream
 import java.io.EOFException
 import java.io.IOException
+import kotlin.random.Random
 
 class RefPackInputStreamTest {
 
@@ -104,6 +105,34 @@ class RefPackInputStreamTest {
         assertThrows<InvalidDataException> {
             RefPackInputStream(compressed.inputStream()).use { it.readAllBytes() }
         }
+    }
+
+    @Test
+    fun `should not allocate the declared decompressed size upfront`() {
+
+        // 32 bit size header declaring Int.MAX_VALUE decompressed bytes without any compressed data
+        val header = byteArrayOf(0x90.toByte(), 0xFB.toByte(), 0x7F, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte())
+
+        val refPackInputStreams = List(1000) { RefPackInputStream(header.inputStream()) }
+
+        assertThrows<EOFException> {
+            refPackInputStreams.first().read()
+        }
+    }
+
+    @Test
+    fun `should read refpack compressed data of multiple megabytes`() {
+
+        val random = Random(42)
+        val expected = ByteArray(2 * 1024 * 1024) { i -> (random.nextInt(16) + i / 4096).toByte() }
+
+        val compressed = ByteArrayOutputStream().also { output ->
+            RefPackOutputStream(output).use { it.write(expected) }
+        }.toByteArray()
+
+        val actual = RefPackInputStream(compressed.inputStream()).use { it.readAllBytes() }
+
+        assertThat(actual).isEqualTo(expected)
     }
 
     private fun withDeclaredSizeChangedBy(delta: Int): ByteArray {
